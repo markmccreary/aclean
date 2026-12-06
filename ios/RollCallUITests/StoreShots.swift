@@ -30,9 +30,17 @@ final class StoreShots: XCTestCase {
         snap("3-review")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete 4'")).firstMatch.tap()
         sleep(1)
-        let delete = springboard.buttons["Delete"].exists ? springboard.buttons["Delete"] : app.buttons["Delete"]
-        if delete.waitForExistence(timeout: 6) { delete.tap() }
+        // iOS's own confirmation: its Delete button, not the app's.
+        let confirm = springboard.alerts.buttons["Delete"].exists ? springboard.alerts.buttons["Delete"] : springboard.buttons["Delete"]
+        if confirm.waitForExistence(timeout: 10) {
+            confirm.tap()
+        } else {
+            let inApp = app.alerts.buttons["Delete"]
+            XCTAssertTrue(inApp.waitForExistence(timeout: 5), "iOS delete confirmation")
+            inApp.tap()
+        }
         sleep(4)
+        XCTAssertFalse(springboard.alerts.firstMatch.exists, "confirmation dismissed")
 
         relaunch(["-rcOpenFirst", "YES", "-rcDrag", "right"]); snap("1-keep")
         relaunch(["-rcOpenFirst", "YES", "-rcDrag", "left"]); snap("2-delete")
