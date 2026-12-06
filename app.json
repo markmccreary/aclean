@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "ShopVac",
+    "slug": "rollcall",
+    "version": "1.0.0",
+    "ios": {
+      "bundleIdentifier": "me.mccreary.shopvac"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cbd99717-f1bc-4219-bb2f-8ae2fbe912ed"
+      }
+    }
+  }
+}

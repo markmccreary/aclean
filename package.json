@@ -1,0 +1,6 @@
+{
+  "name": "rollcall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tooling metadata for EAS Build. ShopVac is a native SwiftUI app with no JavaScript."
+}

@@ -1,0 +1,12 @@
+node_modules/
+ios/Pods/
+ios/build/
+ios/*.xcworkspace/
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.DS_Store
+*.ipa
+*.app
+*.tar.gz
+.env.eas-simulator
