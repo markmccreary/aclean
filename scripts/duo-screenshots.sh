@@ -32,11 +32,12 @@ set +e
 xcodebuild test   -project ios/RollCall.xcodeproj -scheme RollCall -configuration Debug   -destination "id=$UDID" -resultBundlePath Duo.xcresult   -only-testing:RollCallUITests/DuoShots/testDuoScreens 2>&1 | tee duo.log | grep -E "error:|warning:|Test Case|TEST" | grep -v appintents
 status=${PIPESTATUS[0]}
 
-# Unfolded: outer display off, inner display on, then the same tour.
-xcrun simctl io "$UDID" screenConfig --display=1 power off
-xcrun simctl io "$UDID" screenConfig --display=3 power on
-sleep 5
-xcrun simctl io "$UDID" screenshot --display=3 "$OUT/display-3-after-unfold.png" 2>&1 | tail -1
+# "Unfolded": the fold itself can't be scripted (powering a display off
+# crashes the simulated SpringBoard), so give the outer display the inner
+# display's size instead; the app then gets the wide layout it would have open.
+xcrun simctl io "$UDID" screenConfig --display=1 geometry 2007x2853 2>&1 | tail -2
+sleep 6
+xcrun simctl io "$UDID" screenshot --display=1 "$OUT/display-1-wide.png" 2>&1 | tail -1
 TEST_RUNNER_DUO_STATE=open xcodebuild test-without-building   -project ios/RollCall.xcodeproj -scheme RollCall -configuration Debug   -destination "id=$UDID" -resultBundlePath DuoOpen.xcresult   -only-testing:RollCallUITests/DuoShots/testDuoScreens 2>&1 | tee -a duo.log | grep -E "error:|Test Case|TEST"
 [ "${PIPESTATUS[0]}" = 0 ] || status=1
 set -e
