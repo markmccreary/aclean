@@ -1,0 +1,25 @@
+name: store-screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: App Store screenshots (6.9-inch)
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          bash scripts/store-screenshots.sh store-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: |
+            store-shots/*.png
+            store.log

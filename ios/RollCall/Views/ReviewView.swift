@@ -129,9 +129,7 @@ struct ReviewView: View {
         defer { isDeleting = false }
         // Measure before deleting: afterwards the files are in Recently Deleted
         // and PhotoKit no longer hands them out.
-        let bytes = await Task.detached(priority: .userInitiated) {
-            PhotoQueries.byteSize(of: targets)
-        }.value
+        let bytes = await PhotoQueries.byteSize(of: targets)
         do {
             try await library.delete(targets)
             store.recordDeleted(targets.map(\.localIdentifier), bytes: bytes)

@@ -168,17 +168,23 @@ enum PhotoQueries {
         return PHAsset.fetchAssets(in: collection, options: options())
     }
 
-    /// Bytes these assets take on the device. PhotoKit has no public size API;
-    /// `fileSize` on PHAssetResource is the long-standing way, read-only, and
-    /// anything it can't answer counts as zero.
-    static func byteSize(of assets: [PHAsset]) -> Int64 {
+    /// Bytes these assets take on the device, counted by reading each file
+    /// through PhotoKit's public resource API (iOS offers no size property).
+    /// Local files only: anything stored only in iCloud counts as zero.
+    static func byteSize(of assets: [PHAsset]) async -> Int64 {
+        let manager = PHAssetResourceManager.default()
+        let options = PHAssetResourceRequestOptions()
+        options.isNetworkAccessAllowed = false
         var total: Int64 = 0
         for asset in assets {
             for resource in PHAssetResource.assetResources(for: asset) {
-                if let size = resource.value(forKey: "fileSize") as? Int64 {
-                    total += size
-                } else if let size = resource.value(forKey: "fileSize") as? Int {
-                    total += Int64(size)
+                total += await withCheckedContinuation { (done: CheckedContinuation<Int64, Never>) in
+                    let counter = ByteCounter()
+                    manager.requestData(for: resource, options: options) { chunk in
+                        counter.add(chunk.count)
+                    } completionHandler: { error in
+                        done.resume(returning: error == nil ? counter.total : 0)
+                    }
                 }
             }
         }
@@ -205,6 +211,14 @@ enum PhotoQueries {
         // Newest month first; inside a month, oldest first, the order they were taken.
         return order.map { MonthBucket(key: $0, ids: groups[$0]!.reversed()) }
     }
+}
+
+/// Adds up chunk sizes as PhotoKit streams a file.
+private final class ByteCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count: Int64 = 0
+    func add(_ n: Int) { lock.lock(); count += Int64(n); lock.unlock() }
+    var total: Int64 { lock.lock(); defer { lock.unlock() }; return count }
 }
 
 private final class LibraryObserver: NSObject, PHPhotoLibraryChangeObserver {
