@@ -11,12 +11,12 @@ final class DuoShots: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app.launch()
         snap("duo-01-welcome")
-        for _ in 0..<3 where !springboard.buttons["Allow Full Access"].waitForExistence(timeout: 1) {
+        for _ in 0..<3 where !springboard.buttons["Allow Full Access"].firstMatch.waitForExistence(timeout: 1) {
             let ask = app.buttons["Get Started"]
             if ask.waitForExistence(timeout: 10) { ask.tap() }
-            if springboard.buttons["Allow Full Access"].waitForExistence(timeout: 15) { break }
+            if springboard.buttons["Allow Full Access"].firstMatch.waitForExistence(timeout: 15) { break }
         }
-        springboard.buttons["Allow Full Access"].tap()
+        springboard.buttons["Allow Full Access"].firstMatch.tap()
         sleep(3)
         snap("duo-02-library")
 

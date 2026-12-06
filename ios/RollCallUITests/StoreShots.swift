@@ -9,12 +9,12 @@ final class StoreShots: XCTestCase {
 
     func testStoreShots() {
         app.launch()
-        for _ in 0..<3 where !springboard.buttons["Allow Full Access"].waitForExistence(timeout: 1) {
+        for _ in 0..<3 where !springboard.buttons["Allow Full Access"].firstMatch.waitForExistence(timeout: 1) {
             let ask = app.buttons["Get Started"]
             if ask.waitForExistence(timeout: 10) { ask.tap() }
-            if springboard.buttons["Allow Full Access"].waitForExistence(timeout: 15) { break }
+            if springboard.buttons["Allow Full Access"].firstMatch.waitForExistence(timeout: 15) { break }
         }
-        springboard.buttons["Allow Full Access"].tap()
+        springboard.buttons["Allow Full Access"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["aClean"].waitForExistence(timeout: 15))
         sleep(2)
 

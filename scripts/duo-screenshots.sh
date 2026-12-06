@@ -22,10 +22,11 @@ echo "simulator $UDID"
 echo "--- fold-related simctl commands:"
 xcrun simctl help 2>&1 | grep -i -E "fold|posture|hinge|display|screen" || true
 xcrun simctl io help 2>&1 | grep -i -E "fold|posture|hinge|display" || true
-xcrun simctl help ui 2>&1 | head -30 || true
+xcrun simctl help io 2>&1 | sed -n "/screenConfig/,/^$/p" | head -40 || true
 echo "---"
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
+echo "--- screenConfig now:"; xcrun simctl io "$UDID" screenConfig 2>&1 | head -20 || true; xcrun simctl io "$UDID" screenConfig help 2>&1 | head -40 || true
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 
 python3 scripts/make_store_samples.py samples

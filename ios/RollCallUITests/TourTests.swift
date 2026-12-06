@@ -17,10 +17,10 @@ final class TourTests: XCTestCase {
 
         // The first prompt on a fresh simulator can be slow, or hidden behind a
         // first-boot banner, so ask up to three times.
-        for _ in 0..<3 where !springboard.buttons["Allow Full Access"].waitForExistence(timeout: 1) {
+        for _ in 0..<3 where !springboard.buttons["Allow Full Access"].firstMatch.waitForExistence(timeout: 1) {
             let ask = app.buttons["Get Started"]
             if ask.waitForExistence(timeout: 10) { ask.tap() }
-            if springboard.buttons["Allow Full Access"].waitForExistence(timeout: 15) { break }
+            if springboard.buttons["Allow Full Access"].firstMatch.waitForExistence(timeout: 15) { break }
         }
         tapSystemButton("Allow Full Access")
         XCTAssertTrue(app.navigationBars["aClean"].waitForExistence(timeout: 15), "month list")
@@ -144,7 +144,7 @@ final class TourTests: XCTestCase {
     /// Taps a button in an alert iOS shows on the app's behalf, wherever it lives.
     private func tapSystemButton(_ label: String) {
         for source in [springboard, app] {
-            let button = source.buttons[label]
+            let button = source.buttons[label].firstMatch
             if button.waitForExistence(timeout: 6) {
                 button.tap()
                 return
