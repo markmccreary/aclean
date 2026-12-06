@@ -19,35 +19,37 @@ for runtime, items in devs.items():
 print(best or "")')
 [ -n "$UDID" ] || { echo "no iPhone Duo simulator"; xcrun simctl list devices available | grep -i iphone | head -20; exit 1; }
 echo "simulator $UDID"
-echo "--- fold-related simctl commands:"
-xcrun simctl help 2>&1 | grep -i -E "fold|posture|hinge|display|screen" || true
-xcrun simctl io help 2>&1 | grep -i -E "fold|posture|hinge|display" || true
-xcrun simctl help io 2>&1 | sed -n "/screenConfig/,/^$/p" | head -40 || true
-echo "---"
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
-echo "--- io help (screenConfig part):"; xcrun simctl help io 2>&1 | sed -n '/screenConfig \[/,$p' | head -80 || true
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 
 python3 scripts/make_store_samples.py samples
 xcrun simctl addmedia "$UDID" samples/*.jpg
 
-rm -rf Duo.xcresult
+rm -rf Duo.xcresult DuoOpen.xcresult
 set +e
-xcodebuild test \
-  -project ios/RollCall.xcodeproj -scheme RollCall -configuration Debug \
-  -destination "id=$UDID" -resultBundlePath Duo.xcresult \
-  -only-testing:RollCallUITests/DuoShots/testDuoScreens 2>&1 | tee duo.log | grep -E "error:|warning:|Test Case|TEST" | grep -v appintents
+# Folded: the app runs on the outer display.
+xcodebuild test   -project ios/RollCall.xcodeproj -scheme RollCall -configuration Debug   -destination "id=$UDID" -resultBundlePath Duo.xcresult   -only-testing:RollCallUITests/DuoShots/testDuoScreens 2>&1 | tee duo.log | grep -E "error:|warning:|Test Case|TEST" | grep -v appintents
 status=${PIPESTATUS[0]}
+
+# Unfolded: outer display off, inner display on, then the same tour.
+xcrun simctl io "$UDID" screenConfig --display=1 power off
+xcrun simctl io "$UDID" screenConfig --display=3 power on
+sleep 5
+xcrun simctl io "$UDID" screenshot --display=3 "$OUT/display-3-after-unfold.png" 2>&1 | tail -1
+TEST_RUNNER_DUO_STATE=open xcodebuild test-without-building   -project ios/RollCall.xcodeproj -scheme RollCall -configuration Debug   -destination "id=$UDID" -resultBundlePath DuoOpen.xcresult   -only-testing:RollCallUITests/DuoShots/testDuoScreens 2>&1 | tee -a duo.log | grep -E "error:|Test Case|TEST"
+[ "${PIPESTATUS[0]}" = 0 ] || status=1
 set -e
 
+xcrun xcresulttool export attachments --path DuoOpen.xcresult --output-path "$OUT/raw-open" || true
 xcrun xcresulttool export attachments --path Duo.xcresult --output-path "$OUT/raw" || true
 python3 - "$OUT" <<'PY'
 import json, os, shutil, sys
 out = sys.argv[1]
-raw = os.path.join(out, "raw")
-manifest = os.path.join(raw, "manifest.json")
-if os.path.exists(manifest):
+for sub in ("raw", "raw-open"):
+    raw = os.path.join(out, sub)
+    manifest = os.path.join(raw, "manifest.json")
+    if not os.path.exists(manifest): continue
     for test in json.load(open(manifest)):
         for a in test.get("attachments", []):
             name = (a.get("suggestedHumanReadableName") or a["exportedFileName"]).split("_")[0]
