@@ -5,25 +5,39 @@
   },
   "build": {
     "base": {
-      "ios": { "scheme": "RollCall", "image": "latest" }
+      "ios": {
+        "scheme": "RollCall",
+        "image": "latest"
+      }
     },
     "simulator": {
       "extends": "base",
-      "ios": { "simulator": true, "buildConfiguration": "Debug" }
+      "ios": {
+        "simulator": true,
+        "buildConfiguration": "Debug"
+      }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
-      "ios": { "buildConfiguration": "Release" }
+      "ios": {
+        "buildConfiguration": "Release"
+      }
     },
     "production": {
       "extends": "base",
       "distribution": "store",
       "autoIncrement": true,
-      "ios": { "buildConfiguration": "Release" }
+      "ios": {
+        "buildConfiguration": "Release"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6843551927"
+      }
+    }
   }
 }
