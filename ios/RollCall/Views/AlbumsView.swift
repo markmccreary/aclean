@@ -28,7 +28,7 @@ struct AlbumsTab: View {
                     if !mine.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             SectionTitle("My Albums")
-                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)],
                                       spacing: 18) {
                                 ForEach(mine) { album in
                                     NavigationLink(value: Route.source(album.source, title: album.title)) {

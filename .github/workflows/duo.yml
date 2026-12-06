@@ -1,0 +1,33 @@
+name: duo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: xcodebuild -version
+      - name: iPhone Duo screenshots
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          bash scripts/duo-screenshots.sh duo-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: duo-screenshots
+          path: |
+            duo-shots/*.png
+            duo.log

@@ -19,12 +19,18 @@ struct SwipeDeck: View {
     @State private var offset: CGSize = .zero
     @State private var isFlying = false
     @State private var armed: Decision?
+    /// Width of the deck, kept current through folds and rotations so a
+    /// thrown card always clears the screen.
+    @State private var deckWidth: CGFloat = 400
 
     private let threshold: CGFloat = 110
 
     var body: some View {
         GeometryReader { geo in
-            let cardSize = CGSize(width: geo.size.width - 32, height: geo.size.height - 36)
+            // Photo-card proportions on any screen: on a wide one (iPhone Duo
+            // open, or turned sideways) the card doesn't stretch to fill it.
+            let cardHeight = geo.size.height - 36
+            let cardSize = CGSize(width: min(geo.size.width - 32, cardHeight * 0.8), height: cardHeight)
             ZStack {
                 ForEach(layers, id: \.asset.localIdentifier) { layer in
                     let index = layer.index
@@ -50,6 +56,7 @@ struct SwipeDeck: View {
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .onChange(of: geo.size.width, initial: true) { _, width in deckWidth = width }
         }
         .sensoryFeedback(trigger: armed) { _, new in
             new == nil ? nil : SensoryFeedback.impact(weight: .light)
@@ -137,7 +144,8 @@ struct SwipeDeck: View {
         isFlying = true
         // Far enough to clear the screen even tilted, and no further, so the
         // throw is over (and the next card ready) as soon as it's out of sight.
-        let x: CGFloat = decision == .keep ? 520 : -520
+        let reach = max(520, deckWidth)
+        let x: CGFloat = decision == .keep ? reach : -reach
         // Carry on in the direction the finger was going, at full speed from
         // the start: an ease-in would stall the card for a moment on release.
         let travel = abs(offset.width) > 1 ? x / offset.width : 0

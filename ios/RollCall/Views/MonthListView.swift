@@ -1,7 +1,8 @@
 import Photos
 import SwiftUI
 
-/// Two tabs, like Photos: the whole library by month, and albums.
+/// Two tabs, like Photos: the whole library by month, and albums. On a wide
+/// screen (iPhone Duo open) the tabs move into a sidebar.
 struct MainTabs: View {
     @State private var tab = Tab.library
 
@@ -16,6 +17,7 @@ struct MainTabs: View {
                 .tabItem { Label("Albums", systemImage: "rectangle.stack") }
                 .tag(Tab.albums)
         }
+        .modifier(SidebarTabPlacement())
         .tint(Theme.accent)
         #if DEBUG
         .onAppear { if UserDefaults.standard.bool(forKey: "rcAlbums") { tab = .albums } }
@@ -23,30 +25,41 @@ struct MainTabs: View {
     }
 }
 
+/// Apple's advice for iPhone Duo: let the tab bar become a sidebar where there's room.
+private struct SidebarTabPlacement: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 27.0, *) {
+            content.defaultTabBarPlacement(.sidebar)
+        } else {
+            content
+        }
+    }
+}
+
 /// Library tab: lifetime stats, then every month of the camera roll.
+/// Narrow screens push a month onto a stack; wide ones (iPhone Duo open)
+/// show the months and the deck side by side. Folding or unfolding keeps
+/// whichever month is open.
 struct LibraryTab: View {
     @Environment(LibraryModel.self) private var library
+    @Environment(\.horizontalSizeClass) private var widthClass
     @State private var path: [Route] = []
+    @State private var selection: Route?
     @State private var showSettings = false
 
+    private var isWide: Bool { widthClass == .regular }
+
     var body: some View {
-        NavigationStack(path: $path) {
-            MonthList(model: library.everything, path: $path) {
-                StatsCard(model: library.everything)
+        Group {
+            if isWide { split } else { stack }
+        }
+        .sheet(isPresented: $showSettings) { SettingsView() }
+        .onChange(of: isWide) { _, wide in
+            if wide {
+                selection = path.last
+            } else {
+                path = selection.map { [$0] } ?? []
             }
-            .navigationTitle("aClean")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Settings")
-                }
-            }
-            .withRoutes(path: $path)
-            .sheet(isPresented: $showSettings) { SettingsView() }
         }
         #if DEBUG
         // Screenshot hooks for CI: `-rcOpenFirst YES` opens the newest month,
@@ -56,10 +69,57 @@ struct LibraryTab: View {
             let defaults = UserDefaults.standard
             if defaults.bool(forKey: "rcOpenFirst"), let first = library.everything.months.first {
                 path = [.month(.library, first.key)]
+                selection = .month(.library, first.key)
             }
             if defaults.bool(forKey: "rcSettings") { showSettings = true }
         }
         #endif
+    }
+
+    private var stack: some View {
+        NavigationStack(path: $path) {
+            months(selection: nil)
+                .withRoutes(path: $path)
+        }
+    }
+
+    private var split: some View {
+        NavigationSplitView {
+            months(selection: $selection)
+        } detail: {
+            if let selection {
+                NavigationStack {
+                    RouteView(route: selection, path: selectionPath)
+                }
+                .id(selection)
+            } else {
+                ContentUnavailableView("Pick a month", systemImage: "calendar",
+                                       description: Text("Its photos show up here, ready to swipe."))
+            }
+        }
+    }
+
+    /// The split view's detail as a one-item path, so "On to the next month"
+    /// works the same in both layouts.
+    private var selectionPath: Binding<[Route]> {
+        Binding(get: { selection.map { [$0] } ?? [] }, set: { selection = $0.last })
+    }
+
+    private func months(selection: Binding<Route?>?) -> some View {
+        MonthList(model: library.everything, path: $path, selection: selection) {
+            StatsCard(model: library.everything)
+        }
+        .navigationTitle("aClean")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                .accessibilityLabel("Settings")
+            }
+        }
     }
 }
 
@@ -72,7 +132,7 @@ extension View {
     }
 }
 
-private struct RouteView: View {
+struct RouteView: View {
     let route: Route
     @Binding var path: [Route]
     @Environment(LibraryModel.self) private var library
@@ -93,6 +153,8 @@ private struct RouteView: View {
 struct MonthList<Header: View>: View {
     let model: SourceModel
     @Binding var path: [Route]
+    /// Set in a split view: tapping a month selects it instead of pushing it.
+    var selection: Binding<Route?>? = nil
     @ViewBuilder let header: () -> Header
 
     @Environment(LibraryModel.self) private var library
@@ -103,7 +165,29 @@ struct MonthList<Header: View>: View {
     @State private var didSetExpanded = false
 
     var body: some View {
-        List {
+        Group {
+            if let selection {
+                List(selection: selection) { rows }
+            } else {
+                List { rows }
+            }
+        }
+        .overlay { emptyState }
+        .refreshable { await model.reload() }
+        .task { await model.loadIfNeeded() }
+        .onChange(of: model.hasLoaded, initial: true) { _, loaded in
+            guard loaded, !didSetExpanded else { return }
+            didSetExpanded = true
+            let thisYear = Calendar.current.component(.year, from: .now)
+            if years.contains(thisYear) {
+                expanded = [thisYear]
+            } else if let newest = years.first {
+                expanded = [newest]
+            }
+        }
+    }
+
+    @ViewBuilder private var rows: some View {
             Section { header() }
 
             if library.status == .limited && model.source == .library {
@@ -137,20 +221,6 @@ struct MonthList<Header: View>: View {
                     }
                 }
             }
-        }
-        .overlay { emptyState }
-        .refreshable { await model.reload() }
-        .task { await model.loadIfNeeded() }
-        .onChange(of: model.hasLoaded, initial: true) { _, loaded in
-            guard loaded, !didSetExpanded else { return }
-            didSetExpanded = true
-            let thisYear = Calendar.current.component(.year, from: .now)
-            if years.contains(thisYear) {
-                expanded = [thisYear]
-            } else if let newest = years.first {
-                expanded = [newest]
-            }
-        }
     }
 
     private var years: [Int] {
