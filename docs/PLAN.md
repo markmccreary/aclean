@@ -34,6 +34,10 @@ A flat shop vac generated with Higgsfield (Recraft V4.1, vector), with dark and 
 1. Install a test build on your iPhone (one command, Apple sign-in, about 5 minutes).
 2. For the App Store: create the app record in App Store Connect and answer the privacy questions ("Data Not Collected").
 
+## 1.1: iPhone Duo
+
+Built with Xcode 27.1 (EAS image `macos-tahoe-26.6-xcode-27.1`), so the app runs edge to edge on iPhone Duo. On a wide screen the Library becomes months beside the deck (NavigationSplitView), tabs use the sidebar placement, the card keeps photo proportions, and throws scale with screen width. CI (`duo.yml`) tours the folded outer display on the iPhone Duo simulator. The unfolded inner display can't be tested headless: unfolding is a Device Hub control, and `simctl io screenConfig` power or geometry changes crash or are refused. Check it by hand on a Mac or a real Duo before shipping 1.1.
+
 ## After v1
 
 On This Day view, a "biggest videos first" sort, duplicate and near-duplicate grouping (on-device Vision), a home-screen widget showing what's left, iPad layout.
