@@ -42,11 +42,13 @@ final class StoreShots: XCTestCase {
         sleep(4)
         XCTAssertFalse(springboard.alerts.firstMatch.exists, "confirmation dismissed")
 
-        relaunch(["-rcOpenFirst", "YES", "-rcDrag", "right"]); snap("1-keep")
+        // The simulator's first-boot banner fades within a minute; the
+        // first-impression shot comes last so it's clear of it.
         relaunch(["-rcOpenFirst", "YES", "-rcDrag", "left"]); snap("2-delete")
         relaunch([]); snap("4-months")
         relaunch(["-rcSeedAlbums", "YES", "-rcAlbums", "YES"]); sleep(2); snap("5-albums")
         relaunch(["-rcDark", "YES", "-rcOpenFirst", "YES"]); snap("6-dark")
+        relaunch(["-rcOpenFirst", "YES", "-rcDrag", "right"]); sleep(3); snap("1-keep")
     }
 
     private func relaunch(_ arguments: [String]) {
