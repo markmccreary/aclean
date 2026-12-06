@@ -26,7 +26,11 @@ xcrun simctl help io 2>&1 | sed -n "/screenConfig/,/^$/p" | head -40 || true
 echo "---"
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
-echo "--- screenConfig now:"; xcrun simctl io "$UDID" screenConfig 2>&1 | head -20 || true; xcrun simctl io "$UDID" screenConfig help 2>&1 | head -40 || true
+echo "--- displays:"; xcrun simctl io "$UDID" enumerate 2>&1 | head -60 || true
+for d in 1 3; do
+  echo "--- screenConfig display $d:"; xcrun simctl io "$UDID" screenConfig --display=$d 2>&1 | head -40 || true
+  echo "--- screenConfig display $d help:"; xcrun simctl io "$UDID" screenConfig --display=$d help 2>&1 | head -40 || true
+done
 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 
 python3 scripts/make_store_samples.py samples
