@@ -1,4 +1,4 @@
-# Alpha Clean: plan
+# aClean: plan
 
 A free iPhone app for clearing out the camera roll. Months listed newest first; open one, swipe right to keep, left to delete, review, and the marked items go to Recently Deleted. No ads, no accounts, no analytics, no network code. The same idea as Swipewipe and its many copies, built from scratch with an original name and look.
 
@@ -20,7 +20,7 @@ A free iPhone app for clearing out the camera roll. Months listed newest first; 
 
 ## Decisions (recommended answer first)
 
-1. **Name: Alpha Clean** (the owner's pick, after the Naval Academy's alpha inspection). "Alpha Clean" alone is taken on the App Store by another cleaner app, so the store name is "Alpha Clean: Camera Roll"; the home screen shows "Alpha Clean". Internal names (bundle ID `me.mccreary.shopvac`, Xcode target, EAS slug) are invisible to users and stay.
+1. **Name: aClean** (the owner's pick: the "a" is for the Naval Academy's alpha inspection, when you clean the room top to bottom). No App Store app is named exactly "aClean"; fallback store name "aClean: Camera Roll". Internal names (bundle ID `me.mccreary.shopvac`, Xcode target, EAS slug) are invisible to users and stay.
 2. **Bundle ID `me.mccreary.shopvac`**, under your personal Apple team. Recommend yes; it can't change after the first App Store upload. Internal names (Xcode target, folders, EAS slug) still say RollCall; renaming them is cosmetic.
 3. **iCloud photos.** Off by default, so the app never causes network traffic, as you asked. With "Optimize iPhone Storage" on, older photos may look soft until you flip the toggle. Recommend leaving it off by default.
 4. **Public GitHub repo**, MIT license: decided. The support and privacy pages are served from `docs/` by GitHub Pages.

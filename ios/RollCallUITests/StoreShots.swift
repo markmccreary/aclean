@@ -15,7 +15,7 @@ final class StoreShots: XCTestCase {
             if springboard.buttons["Allow Full Access"].waitForExistence(timeout: 15) { break }
         }
         springboard.buttons["Allow Full Access"].tap()
-        XCTAssertTrue(app.navigationBars["Alpha Clean"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["aClean"].waitForExistence(timeout: 15))
         sleep(2)
 
         // Sort part of the newest month: some kept, some marked.
