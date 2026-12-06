@@ -80,14 +80,9 @@ private struct RouteView: View {
     var body: some View {
         switch route {
         case .source(let source, let title):
-            MonthList(model: library.model(for: source), path: $path) {
-                Text("Deleting here removes items from your whole library, not just this album.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-            }
-            .navigationTitle(title)
+            // An album goes straight to swiping all of it; no months.
+            MonthSessionView(model: library.model(for: source), key: MonthKey(year: 0, month: 0),
+                             path: $path, albumTitle: title)
         case .month(let source, let key):
             MonthSessionView(model: library.model(for: source), key: key, path: $path)
         }

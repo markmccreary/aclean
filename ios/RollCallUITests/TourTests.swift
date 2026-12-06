@@ -98,12 +98,8 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(roadTrip.waitForExistence(timeout: 10), "Road trip album")
         roadTrip.tap()
         pause(2)
-        snap("14-album-months")
-        let albumMonth = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'items'")).firstMatch
-        XCTAssertTrue(albumMonth.waitForExistence(timeout: 10), "a month in the album")
-        albumMonth.tap()
-        pause(2)
-        snap("15-album-deck")
+        XCTAssertTrue(app.navigationBars["Road trip"].waitForExistence(timeout: 10), "album opens straight into swiping")
+        snap("14-album-deck")
         relaunch(["-rcDark", "YES", "-rcAlbums", "YES"]); snap("16-albums-dark")
 
         // Continuous mode: keep tapping Keep and the deck runs on from

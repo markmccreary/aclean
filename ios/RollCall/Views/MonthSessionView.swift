@@ -1,12 +1,15 @@
 import Photos
 import SwiftUI
 
-/// Swiping through one month. In Continuous mode the next month's photos
-/// follow on behind without stopping, all the way to the oldest.
+/// Swiping through one month, or through a whole album when `albumTitle` is
+/// set. In Continuous mode a month's photos are followed by the next older
+/// month's without stopping, all the way to the oldest.
 struct MonthSessionView: View {
     let model: SourceModel
     let key: MonthKey
     @Binding var path: [Route]
+    /// Set for an album: every item in it, no months.
+    var albumTitle: String? = nil
 
     @Environment(LibraryModel.self) private var library
     @Environment(DecisionStore.self) private var store
@@ -34,7 +37,14 @@ struct MonthSessionView: View {
         return loadedKeys.last ?? key
     }
 
-    private var bucket: MonthBucket? { model.bucket(for: currentKey) }
+    private var isAlbum: Bool { albumTitle != nil }
+
+    /// Every item in the album, newest month first.
+    private var albumIDs: [String] { model.months.flatMap(\.ids) }
+
+    private var bucket: MonthBucket? {
+        isAlbum ? MonthBucket(key: key, ids: albumIDs) : model.bucket(for: currentKey)
+    }
 
     private var progress: MonthProgress {
         store.progress(for: bucket?.ids ?? [])
@@ -42,6 +52,7 @@ struct MonthSessionView: View {
 
     /// Everything this session has gone through, for the Review button.
     private var sessionIDs: [String] {
+        if isAlbum { return albumIDs }
         let keys = loadedKeys.isEmpty ? [key] : loadedKeys
         return keys.flatMap { model.bucket(for: $0)?.ids ?? [] }
     }
@@ -70,7 +81,7 @@ struct MonthSessionView: View {
             controls
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(currentKey.title)
+        .navigationTitle(albumTitle ?? currentKey.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
@@ -85,12 +96,15 @@ struct MonthSessionView: View {
             }
         }
         .sheet(isPresented: $showReview) {
-            ReviewView(title: loadedKeys.count > 1 ? "Review" : currentKey.title, ids: sessionIDs) { count in
+            ReviewView(title: albumTitle ?? (loadedKeys.count > 1 ? "Review" : currentKey.title), ids: sessionIDs) { count in
                 justDeleted += count
             }
         }
         .sensoryFeedback(.success, trigger: position >= queue.count && loaded && !queue.isEmpty)
-        .onAppear(perform: load)
+        .task {
+            await model.loadIfNeeded()
+            if !loaded { load() }
+        }
     }
 
     private var header: some View {
@@ -109,6 +123,12 @@ struct MonthSessionView: View {
             .font(.footnote.weight(.medium))
             .foregroundStyle(.secondary)
             .monospacedDigit()
+            if isAlbum {
+                Text("Deletes from your whole library, not just this album.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
@@ -134,7 +154,7 @@ struct MonthSessionView: View {
     }
 
     @ViewBuilder private var finished: some View {
-        if continuous { allDone } else { monthDone }
+        if continuous && !isAlbum { allDone } else { monthDone }
     }
 
     /// Continuous mode ran out of photos: the whole camera roll is sorted.
@@ -164,13 +184,14 @@ struct MonthSessionView: View {
 
     private var monthDone: some View {
         let p = progress
-        let next = model.month(after: key)
+        let next = isAlbum ? nil : model.month(after: key)
+        let name = albumTitle ?? key.monthName
         return VStack(spacing: 18) {
             Image(systemName: p.pendingDelete > 0 ? "tray.full" : "checkmark.seal.fill")
                 .font(.system(size: 56, weight: .semibold))
                 .foregroundStyle(p.pendingDelete > 0 ? Theme.accent : Theme.keep)
                 .symbolEffect(.bounce, value: p.isDone)
-            Text(p.pendingDelete > 0 ? "\(key.monthName), sorted" : "\(key.monthName) is clean")
+            Text(p.pendingDelete > 0 ? "\(name), sorted" : "\(name) is clean")
                 .font(.system(.title, design: .rounded, weight: .bold))
             Text(summary(p))
                 .multilineTextAlignment(.center)
@@ -196,7 +217,7 @@ struct MonthSessionView: View {
                     }
                     .buttonStyle(.borderedProminent)
                 }
-                Button("Go through \(key.monthName) again") {
+                Button("Go through \(name) again") {
                     store.reset(bucket?.ids ?? [])
                     load()
                 }
@@ -219,10 +240,10 @@ struct MonthSessionView: View {
     }
 
     private func load() {
-        let ids = model.bucket(for: key)?.ids ?? []
+        let ids = isAlbum ? albumIDs : (model.bucket(for: key)?.ids ?? [])
         let undecided = ids.filter { store.decision(for: $0) == nil }
         queue = library.assets(for: undecided)
-        loadedKeys = [key]
+        loadedKeys = isAlbum ? [] : [key]
         position = 0
         history = []
         loaded = true
@@ -233,7 +254,7 @@ struct MonthSessionView: View {
     /// Continuous mode: keep at least a few cards ready by adding the next
     /// older months' undecided photos behind the current ones.
     private func topUp() {
-        guard continuous else { return }
+        guard continuous && !isAlbum else { return }
         var last = loadedKeys.last ?? key
         while queue.count - position < 4, let next = model.month(after: last) {
             last = next.key
