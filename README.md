@@ -1,4 +1,4 @@
-# ShopVac
+# Alpha Clean
 
 Clear out your iPhone's camera roll one month at a time. Swipe right to keep, left to delete, review, done.
 
@@ -6,7 +6,7 @@ Clear out your iPhone's camera roll one month at a time. Swipe right to keep, le
 - Works in airplane mode. The app has no networking code, and the only frameworks it uses are Apple's.
 - Nothing is deleted until you confirm, and deleted items stay in Recently Deleted for 30 days.
 
-Support: https://markmccreary.github.io/shopvac/ · Privacy: https://markmccreary.github.io/shopvac/privacy.html · License: MIT
+Support: https://markmccreary.github.io/alphaclean/ · Privacy: https://markmccreary.github.io/alphaclean/privacy.html · License: MIT
 
 ## Building
 

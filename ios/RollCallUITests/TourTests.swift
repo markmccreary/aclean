@@ -1,6 +1,6 @@
 import XCTest
 
-/// Walks through ShopVac the way a person would, on a simulator whose
+/// Walks through Alpha Clean the way a person would, on a simulator whose
 /// Photos library CI filled with dated samples, and keeps a screenshot of
 /// every screen. Also proves the whole keep / delete / review / delete flow.
 final class TourTests: XCTestCase {
@@ -23,7 +23,7 @@ final class TourTests: XCTestCase {
             if springboard.buttons["Allow Full Access"].waitForExistence(timeout: 15) { break }
         }
         tapSystemButton("Allow Full Access")
-        XCTAssertTrue(app.navigationBars["ShopVac"].waitForExistence(timeout: 15), "month list")
+        XCTAssertTrue(app.navigationBars["Alpha Clean"].waitForExistence(timeout: 15), "month list")
         pause(2)
         snap("02-months")
 

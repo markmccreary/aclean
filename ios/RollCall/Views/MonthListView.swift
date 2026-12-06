@@ -34,7 +34,7 @@ struct LibraryTab: View {
             MonthList(model: library.everything, path: $path) {
                 StatsCard(model: library.everything)
             }
-            .navigationTitle("ShopVac")
+            .navigationTitle("Alpha Clean")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -116,7 +116,7 @@ struct MonthList<Header: View>: View {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: {
-                        Label("ShopVac can only see the photos you picked. Allow full access in Settings to clean everything.",
+                        Label("Alpha Clean can only see the photos you picked. Allow full access in Settings to clean everything.",
                               systemImage: "exclamationmark.triangle")
                             .font(.subheadline)
                     }

@@ -17,7 +17,7 @@ struct PermissionView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 29, style: .continuous))
                 .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
                 .accessibilityHidden(true)
-            Text("ShopVac")
+            Text("Alpha Clean")
                 .font(.system(size: 40, weight: .bold, design: .rounded))
             Text(denied ? "Turn on photo access in Settings." : "Clean out your camera roll.")
                 .font(.title3)

@@ -1,5 +1,5 @@
 # No CocoaPods dependencies. EAS Build runs `pod install`, so this file only
-# gives it a target to look at. ShopVac uses Apple frameworks and nothing else.
+# gives it a target to look at. Alpha Clean uses Apple frameworks and nothing else.
 platform :ios, '17.0'
 
 target 'RollCall' do
